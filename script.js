@@ -1,5 +1,29 @@
 {
   const $ = (s) => document.querySelector(s);
+  const { t, live } = prefs;
+  const num = (n) => prefs.lang === 'fr' ? n.replace('.', ',') : n;
+  const inSvg = (x) => prefs.lang === 'ar' ? `\u2067${t(x)}\u2069` : t(x); // keeps mixed Arabic text in order
+
+  /* ---------- Language and colour mode: translate the fixed text ---------- */
+  {
+    const nodes = [], attrs = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (walk.nextNode()) {
+      const n = walk.currentNode, k = n.data.trim().replace(/\s+/g, ' ');
+      if (prefs.has(k) && !n.parentElement.closest('script, textarea')) nodes.push([n, k, /^\s/.test(n.data) ? ' ' : '', /\s$/.test(n.data) ? ' ' : '']);
+    }
+    for (const e of document.querySelectorAll('[aria-label], [alt]')) for (const a of ['aria-label', 'alt']) if (prefs.has(e.getAttribute(a))) attrs.push([e, a, e.getAttribute(a)]);
+    const pick = $('#lang'), mode = $('#theme');
+    live(() => {
+      for (const [n, k, a, b] of nodes) n.data = a + t(k) + b;
+      for (const [e, a, k] of attrs) e.setAttribute(a, t(k));
+      pick.value = prefs.lang;
+      const label = t(prefs.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
+      mode.setAttribute('aria-label', label); mode.title = label;
+    });
+    pick.onchange = () => { prefs.lang = pick.value; };
+    mode.onclick = () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; };
+  }
+
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   /* ---------- Braille alphabet: each letter is the string of its raised dots ---------- */
@@ -14,12 +38,12 @@
   {
     const cell = $('#cell'), on = new Set('135');
     let word = 'hell';
-    cell.innerHTML = [1, 2, 3, 4, 5, 6].map((d) => `<button type="button" data-d="${d}" aria-label="Dot ${d}"></button>`).join('');
+    cell.innerHTML = [1, 2, 3, 4, 5, 6].map((d) => `<button type="button" data-d="${d}" ></button>`).join('');
     const now = () => PRINT[key(on)] || '';
     const show = () => {
-      for (const b of cell.children) b.setAttribute('aria-pressed', on.has(b.dataset.d));
+      for (const b of cell.children) { b.setAttribute('aria-pressed', on.has(b.dataset.d)); b.setAttribute('aria-label', t(`Dot ${b.dataset.d}`)); }
       $('#letter').textContent = now() || (on.size ? '?' : '–');
-      $('#word').textContent = word + now() || 'Your word appears here';
+      $('#word').textContent = word + now() || t('Your word appears here');
     };
     cell.addEventListener('click', (e) => {
       const d = e.target.dataset.d; if (!d) return;
@@ -34,7 +58,7 @@
         speechSynthesis.cancel(); speechSynthesis.speak(u);
       };
     } else $('#say').hidden = true;
-    show();
+    live(show);
   }
 
   /* ---------- PharmaDash forecast (synthetic, repeatable data) ---------- */
@@ -52,16 +76,16 @@
       const line = (g) => f.map((i) => `${x(i).toFixed(1)},${y(g(i)).toFixed(1)}`);
       svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
       svg.innerHTML =
-        `<rect x="${now}" y="0" width="${w - now}" height="${h - B}" fill="#f6ecdf"/>` +
-        past.map((v, i) => `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${h - B - y(v)}" rx="${Math.min(3, bw / 3)}" fill="#2b1822"/>`).join('') +
-        `<polygon points="${line((i) => base(i) + half(i)).concat(line((i) => Math.max(0, base(i) - half(i))).reverse()).join(' ')}" fill="#d9b5be"/>` +
-        `<polyline points="${line(base).join(' ')}" fill="none" stroke="#7c2f4e" stroke-width="4" stroke-linejoin="round"/>` +
-        `<text x="${P}" y="${h - 8}">60 days ago</text><text x="${w - P}" y="${h - 8}" text-anchor="end">in ${days} days</text>` +
-        `<text x="${now - 10}" y="18" text-anchor="end">Today</text>` +
-        (w - now > 230 ? `<text x="${now + 12}" y="18">Forecast, 80% interval</text>` : '');
+        `<rect x="${now}" y="0" width="${w - now}" height="${h - B}" fill="var(--soft)"/>` +
+        past.map((v, i) => `<rect x="${x(i) - bw / 2}" y="${y(v)}" width="${bw}" height="${h - B - y(v)}" rx="${Math.min(3, bw / 3)}" fill="var(--t)"/>`).join('') +
+        `<polygon points="${line((i) => base(i) + half(i)).concat(line((i) => Math.max(0, base(i) - half(i))).reverse()).join(' ')}" fill="var(--band)"/>` +
+        `<polyline points="${line(base).join(' ')}" fill="none" stroke="var(--accent)" stroke-width="4" stroke-linejoin="round"/>` +
+        `<text x="${P}" y="${h - 8}">${inSvg('60 days ago')}</text><text x="${w - P}" y="${h - 8}" text-anchor="end">${inSvg(`in ${days} days`)}</text>` +
+        `<text x="${now - 10}" y="18" text-anchor="end">${inSvg('Today')}</text>` +
+        (w - now > 230 ? `<text x="${now + 12}" y="18">${inSvg('Forecast, 80% interval')}</text>` : '');
     };
     for (const b of btns) b.onclick = () => { days = +b.dataset.h; btns.forEach((o) => o.setAttribute('aria-pressed', o === b)); draw(); };
-    new ResizeObserver(draw).observe(svg);
+    live(draw); new ResizeObserver(draw).observe(svg);
   }
 
   /* ---------- HEnergy wall: ISO 6946 U-value, inside 20 °C, outside 5 °C ---------- */
@@ -83,28 +107,29 @@
         out += `<rect x="${x}" width="${w + .5}" height="${H}" fill="${col}"/>`;
         if (name === 'Brick') for (let y = 0; y < H; y += 62) out += `<path d="M${x} ${y}h${w}" stroke="#f0e2d3" stroke-width="5"/>`;
         if (name === 'Insulation') for (let y = 16; y < H; y += 32) for (let k = x + 10, i = 0; k < x + w - 5; k += 19, i++) out += `<circle cx="${k}" cy="${y + (i % 2) * 16}" r="4" fill="#b8934a"/>`;
-        if (name && w > 34) out += `<text transform="translate(${x + w / 2 - 6} 22) rotate(90)" fill="#2b1822">${name}</text>`;
+        if (name && w > 34) out += `<text transform="translate(${x + w / 2 - 6} 22) rotate(90)" fill="#2b1822">${t(name)}</text>`;
         x += w; r += res; pts.push([x, ty(at())]);
       }
       pts.push([x + X0 * .28, ty(TE)], [W + 9, ty(TE)]);
       const p = pts.map((q) => q.map((n) => n.toFixed(1))).join(' '), P = Math.max(18, W * .045);
       svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-      svg.innerHTML = `<rect x="${x}" width="${W - x}" height="${H}" fill="#cdbfca"/>${out}` +
+      svg.innerHTML = `<rect width="${W}" height="${H}" fill="#f6ecdf"/><rect x="${x}" width="${W - x}" height="${H}" fill="#cdbfca"/>${out}` +
         `<polyline points="${p}" fill="none" stroke="#fff" stroke-width="13" stroke-linejoin="round"/><polyline points="${p}" fill="none" stroke="#2b1822" stroke-width="5" stroke-linejoin="round"/>` +
-        `<text x="${P}" y="${ty(TI) - 40}" fill="#2b1822">Inside<tspan x="${P}" dy="22">20 °C</tspan></text>` +
-        `<text x="${W - P}" y="${ty(TE) - 40}" text-anchor="end" fill="#2b1822">Outside<tspan x="${W - P}" dy="22">5 °C</tspan></text>`;
-      $('#cm').textContent = `${e} cm`;
-      $('#u').textContent = (1 / RT).toFixed(2);
-      $('#save').textContent = e ? `${Math.round((1 - total(0) / RT) * 100)}% less heat lost than the bare wall` : 'The bare wall, before insulation';
+        `<text x="${P}" y="${ty(TI) - 40}" fill="#2b1822">${t('Inside')}<tspan x="${P}" dy="22">20 °C</tspan></text>` +
+        `<text x="${W - P}" y="${ty(TE) - 40}" text-anchor="end" fill="#2b1822">${t('Outside')}<tspan x="${W - P}" dy="22">5 °C</tspan></text>`;
+      $('#cm').textContent = `${e} ${t('cm')}`;
+      $('#u').textContent = num((1 / RT).toFixed(2));
+      $('#save').textContent = e ? `${Math.round((1 - total(0) / RT) * 100)}${prefs.lang === 'fr' ? '\u00a0' : ''}% ${t('less heat lost than the bare wall')}` : t('The bare wall, before insulation');
     };
-    $('#ins').oninput = draw; new ResizeObserver(draw).observe(svg);
+    $('#ins').oninput = draw; live(draw); new ResizeObserver(draw).observe(svg);
   }
 
   const group = (box, labels, pick) => {
-    box.innerHTML = labels.map((l) => `<button type="button">${l}</button>`).join('');
-    const go = (n) => { [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(n); };
+    let now = 0;
+    box.innerHTML = labels.map(() => '<button type="button"></button>').join('');
+    const go = (n) => { now = n; [...box.children].forEach((b, i) => b.setAttribute('aria-pressed', i === n)); pick(n); };
     [...box.children].forEach((b, i) => { b.onclick = () => go(i); });
-    go(0);
+    live(() => { [...box.children].forEach((b, i) => { b.textContent = t(labels[i]); }); go(now); });
   };
 
   /* ---------- Sentiment: hand-written examples ---------- */
@@ -121,7 +146,7 @@
       const [text, lang, mood, theme, en, code] = C[n], q = $('#quote');
       q.textContent = text; q.lang = code; q.dir = code === 'ar' ? 'rtl' : 'ltr';
       q.style.color = mood[1] === 'e' && mood[2] === 'u' ? '#fff' : tone[mood[0]];
-      $('#read').innerHTML = [['Language', lang], ['Sentiment', mood], ['Theme', theme], ['In English', en]].map(([a, b]) => `<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+      $('#read').innerHTML = [['Language', lang], ['Sentiment', mood], ['Theme', theme], ['In English', en]].map(([a, b]) => `<div><dt>${t(a)}</dt><dd>${t(b)}</dd></div>`).join('');
     });
   }
 
@@ -132,12 +157,26 @@
       ['الباركينج', 'Parking', 'Here is how to reach the car park.'], ['الموقع', 'Location', 'Here is the centre on the map.'],
     ];
     const add = (t, me) => { const p = document.createElement('p'); p.textContent = t; if (me) p.className = 'me'; chat.append(p); chat.scrollTop = chat.scrollHeight; };
-    add('Welcome to El Medina Center.'); add('How can I help you?'); add('Parking', true); add(Q[2][2]);
-    $('#quick').innerHTML = Q.map(([ar, en]) => `<button type="button"><bdi lang="ar">${ar}</bdi><span>${en}</span></button>`).join('');
-    [...$('#quick').children].forEach((b, i) => { b.onclick = () => { add(Q[i][1], true); setTimeout(add, calm ? 0 : 450, Q[i][2]); }; });
-    const pub = $('#publish'), st = $('#state'), ta = $('#draft');
-    pub.onclick = () => { st.textContent = 'Published'; st.className = 'sent'; pub.textContent = 'Approved by you'; pub.disabled = true; };
-    ta.oninput = () => { st.textContent = 'Edited draft'; st.className = ''; pub.textContent = 'Publish reply'; pub.disabled = !ta.value.trim(); };
+    $('#quick').innerHTML = Q.map(([ar]) => `<button type="button"><bdi lang="ar">${ar}</bdi><span></span></button>`).join('');
+    let spoken;
+    live(() => {
+      if (spoken === prefs.lang) return; spoken = prefs.lang;
+      chat.textContent = '';
+      add(t('Welcome to El Medina Center.')); add(t('How can I help you?')); add(t('Parking'), true); add(t(Q[2][2]));
+      [...$('#quick').children].forEach((b, i) => { const s = b.lastChild; s.textContent = t(Q[i][1]); s.hidden = spoken === 'ar'; });
+    });
+    [...$('#quick').children].forEach((b, i) => { b.onclick = () => { const l = prefs.lang; add(t(Q[i][1]), true); setTimeout(() => { if (l === prefs.lang) add(t(Q[i][2])); }, calm ? 0 : 450); }; });
+    const pub = $('#publish'), st = $('#state'), ta = $('#draft'), own = ta.defaultValue;
+    let step = 'Draft';
+    const show = () => {
+      const done = step === 'Published';
+      if (step === 'Draft') ta.value = t(own);
+      st.textContent = t(step); st.className = done ? 'sent' : '';
+      pub.textContent = t(done ? 'Approved by you' : 'Publish reply'); pub.disabled = done || !ta.value.trim();
+    };
+    live(show);
+    pub.onclick = () => { step = 'Published'; show(); };
+    ta.oninput = () => { step = 'Edited draft'; show(); };
   }
 
   /* ---------- BI Bot: one dashboard, one view per person ---------- */
@@ -146,14 +185,14 @@
     const col = ['#d9b27c', '#cf8ea4', '#f0dcc8'];
     const bars = (v, c, x, y, w, h) => v.map((n, i) => `<rect x="${x + i * w / 6}" y="${y + h - n / 100 * h}" width="${w / 6 - 6}" height="${n / 100 * h}" rx="4" fill="${c}"/>`).join('');
     group($('#who'), R.map((r) => r[0]), (n) => {
-      $('#board').innerHTML = '<text x="30" y="48" font-size="22" fill="#fff">Sales by region</text>' + R.map(([name, v], i) => {
+      $('#board').innerHTML = `<text x="30" y="48" font-size="22" fill="#fff">${t('Sales by region')}</text>` + R.map(([name, v], i) => {
         const x = 30 + i * 238, on = i === n;
         return `<g opacity="${on ? 1 : .32}"><rect x="${x}" y="74" width="224" height="336" rx="14" fill="#3b2130"/>` +
-          `<text x="${x + 18}" y="108" font-size="18" fill="#fff">${name}</text>${bars(v, col[i], x + 18, 140, 194, 250)}</g>` +
+          `<text x="${x + 18}" y="108" font-size="18" fill="#fff">${t(name)}</text>${bars(v, col[i], x + 18, 140, 194, 250)}</g>` +
           (on ? `<rect x="${x - 5}" y="69" width="234" height="346" rx="18" fill="none" stroke="#fff" stroke-width="4"/>` : '');
       }).join('');
-      $('#to').innerHTML = `To: ${R[n][0]} region manager<b>Your ${R[n][0]} figures for today</b>`;
-      $('#crop').innerHTML = `<text x="16" y="30" font-size="15" fill="#fff">${R[n][0]}</text>${bars(R[n][1], col[n], 16, 44, 274, 112)}`;
+      $('#to').innerHTML = `${t(`To: ${R[n][0]} region manager`)}<b>${t(`Your ${R[n][0]} figures for today`)}</b>`;
+      $('#crop').innerHTML = `<text x="16" y="30" font-size="15" fill="#fff">${t(R[n][0])}</text>${bars(R[n][1], col[n], 16, 44, 274, 112)}`;
     });
   }
 }
