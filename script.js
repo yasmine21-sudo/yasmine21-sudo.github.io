@@ -9,18 +9,33 @@
     const nodes = [], attrs = [], walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
     while (walk.nextNode()) {
       const n = walk.currentNode, k = n.data.trim().replace(/\s+/g, ' ');
-      if (prefs.has(k) && !n.parentElement.closest('script, textarea')) nodes.push([n, k, /^\s/.test(n.data) ? ' ' : '', /\s$/.test(n.data) ? ' ' : '']);
+      if (prefs.has(k) && !n.parentElement.closest('script, textarea, #langs')) nodes.push([n, k, /^\s/.test(n.data) ? ' ' : '', /\s$/.test(n.data) ? ' ' : '']);
     }
     for (const e of document.querySelectorAll('[aria-label], [alt]')) for (const a of ['aria-label', 'alt']) if (prefs.has(e.getAttribute(a))) attrs.push([e, a, e.getAttribute(a)]);
-    const pick = $('#lang'), mode = $('#theme');
+    const pick = $('#lang'), menu = $('#langs'), items = [...menu.children], mode = $('#theme');
     live(() => {
       for (const [n, k, a, b] of nodes) n.data = a + t(k) + b;
       for (const [e, a, k] of attrs) e.setAttribute(a, t(k));
-      pick.value = prefs.lang;
+      pick.firstElementChild.textContent = prefs.lang.toUpperCase();
+      pick.setAttribute('aria-label', `${prefs.lang.toUpperCase()}, ${t('Language')}`);
+      for (const b of items) b.setAttribute('aria-current', b.value === prefs.lang);
       const label = t(prefs.theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
       mode.setAttribute('aria-label', label); mode.title = label;
     });
-    pick.onchange = () => { prefs.lang = pick.value; };
+    const box = pick.parentElement;
+    const open = (yes) => { menu.hidden = !yes; pick.setAttribute('aria-expanded', yes); };
+    pick.onclick = () => open(menu.hidden);
+    for (const b of items) b.onclick = () => { prefs.lang = b.value; open(false); pick.focus(); };
+    box.onkeydown = (e) => {
+      if (e.key === 'Escape' && !menu.hidden) { open(false); pick.focus(); }
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault(); open(true);
+      const at = items.indexOf(document.activeElement);
+      (at < 0 ? items.find((b) => b.value === prefs.lang) : items[(at + step + items.length) % items.length]).focus();
+    };
+    box.addEventListener('focusout', (e) => { if (e.relatedTarget && !box.contains(e.relatedTarget)) open(false); });
+    document.addEventListener('pointerdown', (e) => { if (!box.contains(e.target)) open(false); });
     mode.onclick = () => { prefs.theme = prefs.theme === 'dark' ? 'light' : 'dark'; };
   }
 
