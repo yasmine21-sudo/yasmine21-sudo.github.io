@@ -1,6 +1,6 @@
 /* Plum, cream and gold. Bodoni Moda speaks, Archivo explains. */
 :root { color-scheme: light; --plum: #24111c; --cream: #f4e9dd; --paper: #fffaf3; --wine: #7c2f4e; --gold: #d9b27c; --ink: #2b1822; --line: #e3d5c5; --rust: #a83f1a;
-  --pad: max(5vw, 18px); --serif: "Bodoni Moda", Didot, serif; --u: var(--paper); --t: var(--ink); --l: var(--line); --a: var(--wine); --at: #fff; --h: var(--rust); }
+  --pad: max(18px, 5%, (100% - 1040px) / 2); --serif: "Bodoni Moda", Didot, serif; --u: var(--paper); --t: var(--ink); --l: var(--line); --a: var(--wine); --at: #fff; --h: var(--rust); }
 * { box-sizing: border-box; min-width: 0; }
 html { scroll-behavior: smooth; scroll-padding-top: 66px; }
 body { margin: 0; background: var(--plum); color: var(--ink); overflow-x: clip; font: 17px/1.6 Archivo, "Segoe UI", sans-serif; }
@@ -23,11 +23,11 @@ button, input, textarea { font: inherit; color: inherit; } button { cursor: poin
 h1 { font: 400 min(12.4vw, 25svh)/.86 var(--serif); letter-spacing: -.045em; }
 h1 em { display: block; color: var(--gold); }
 .hero > p { font-size: clamp(1.05rem, 1.4vw, 1.25rem); margin: 28px auto 0; max-width: 34em; }
-.fan { position: relative; height: clamp(300px, 34vw, 560px); margin-top: clamp(32px, 5svh, 56px); }
+.fan { position: relative; height: clamp(300px, 34vw, 470px); margin-top: clamp(32px, 5svh, 56px); }
 .fan > * { position: absolute; }
-.fan .dash { left: 50%; top: 0; width: min(66vw, 1060px); transform: translateX(-50%); box-shadow: 0 0 0 9px #3b2130, 0 30px 100px #0009; z-index: 2; }
-.fan .plan { left: -3vw; top: 90px; width: min(46vw, 740px); }
-.fan .phone { right: 1vw; top: 40px; z-index: 3; box-shadow: 0 30px 80px #000a; height: 520px; text-align: left; }
+.fan .dash { left: 50%; top: 0; width: 76%; transform: translateX(-50%); box-shadow: 0 0 0 9px #3b2130, 0 30px 100px #0009; z-index: 2; }
+.fan .plan { left: 0; top: 90px; width: 50%; }
+.fan .phone { right: 0; top: 40px; z-index: 3; box-shadow: 0 30px 80px #000a; height: 520px; text-align: left; }
 
 .list { background: var(--cream); padding: clamp(48px, 6vw, 92px) var(--pad) 0; font: 400 clamp(1.7rem, 3.5vw, 3.4rem)/1.3 var(--serif); letter-spacing: -.02em; display: flex; flex-wrap: wrap; gap: 0 1.1em; }
 .list a { text-decoration: none; background: linear-gradient(var(--wine), var(--wine)) 0 88% / 0 2px no-repeat; transition: background-size .35s, color .2s; }
@@ -117,18 +117,35 @@ input[type=range] { width: 100%; height: 44px; margin: 0; accent-color: var(--wi
 .end { text-align: center; display: grid; justify-items: center; gap: 26px; } .end h2 em { color: var(--gold); }
 .btn { display: inline-block; background: var(--gold); color: var(--ink); padding: 15px 26px; border-radius: 9px; text-decoration: none; font-weight: 650; overflow-wrap: anywhere; } .btn:hover { background: #e8c795; }
 
+/* one centred column: title, question, text, then the demo */
+.list { justify-content: center; text-align: center; font-size: clamp(1.5rem, 2.5vw, 2.2rem); }
+main > section { text-align: center; } main > section p { margin-inline: auto; }
+h2 { font-size: clamp(3rem, 6.6vw, 6rem); }
+.top, .split, .glasses, .stage, .facts { grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.top { gap: 20px; margin-bottom: clamp(36px, 4vw, 56px); } .top .sub { margin-bottom: 16px; } .sub { max-width: 30ch; }
+.split, .glasses { gap: clamp(36px, 4vw, 56px); }
+.words { justify-items: center; } .words .sub { margin-inline: auto; } #quote { text-wrap: balance; } .meta, .words .meta, .facts .meta { display: flex; justify-content: center; }
+.ui, .phone, .cards, .rows, .three { text-align: left; } main .ui p, main .phone p, main .cards p, main .rows p, main .three p { margin-inline: 0; }
+.dash { width: 100%; } .energy { width: 100%; max-width: 860px; } #wall { height: 280px; } .reader { width: 100%; max-width: 620px; }
+.facts { gap: 22px; } .big b { font-size: clamp(5rem, 8vw, 7.4rem); }
+.picks { justify-content: center; } .stage { min-height: 330px; gap: 36px; align-content: center; } #quote { font-size: clamp(2.4rem, 5.4vw, 4.8rem); } #quote[dir=rtl] { font-size: clamp(2.1rem, 4.4vw, 4rem); }
+#read { width: 100%; grid-template-columns: repeat(4, 1fr); gap: 14px 24px; } #read dd { font-size: 1.1rem; }
+.medina { grid-template-columns: 340px minmax(0, 1fr); gap: 18px 56px; } .medina .words { display: contents; } .medina h2 { font-size: clamp(3rem, 6.6vw, 6rem); }
+.medina .words > :not(.review) { grid-column: 1 / -1; order: -1; } .medina .phone, .medina .review { margin-top: 32px; } .medina .words > .meta { order: 3; margin-top: 40px; }
+.desk { gap: 32px; } .shelf { height: clamp(360px, 38vw, 480px); }
+
 @supports (animation-timeline: view()) { @media (prefers-reduced-motion: no-preference) {
   main .ui, main .phone, #board, .shelf { animation: rise linear both; animation-timeline: view(); animation-range: entry 0px entry 280px; }
   .fan .plan { animation: left linear both; animation-timeline: scroll(); animation-range: 0 700px; } .fan .phone { animation: up linear both; animation-timeline: scroll(); animation-range: 0 700px; }
   @keyframes rise { from { translate: 0 44px; scale: .97; } } @keyframes left { to { translate: 60px -50px; } } @keyframes up { to { translate: -30px -110px; } }
 } }
 @media (max-width: 960px) {
-  .top, .split, .stage, .medina, .desk, .glasses, .facts, .three, .rows li { grid-template-columns: minmax(0, 1fr); }
-  .medina .phone { justify-self: center; order: 2; height: 600px; } .stage { min-height: 0; } .env { max-width: 520px; } .split, .glasses { gap: 40px; }
+  .medina, .desk, .three, .rows li { grid-template-columns: minmax(0, 1fr); }
+  .medina .phone { justify-self: center; height: 600px; } .medina .review { justify-self: center; width: 100%; } .stage { min-height: 0; } .env, .mail { max-width: 520px; } .mail { width: 100%; justify-self: center; }
   .fan .plan { display: none; } .fan .dash { width: 86vw; left: 0; transform: none; } .fan .phone { right: 0; }
 }
 @media (max-width: 640px) {
-  .who span { display: none; } h1 { font-size: 23vw; }
+  .who span { display: none; } #read { grid-template-columns: 1fr 1fr; } h1 { font-size: 23vw; }
   .dash { grid-template-columns: 1fr; } .dash aside, .dash td:nth-child(3) { display: none; } .main { padding: 12px; } .kp { gap: 7px; } .kp p { padding: 9px 10px; font-size: .8rem; line-height: 1.3; } .kp b { font-size: 1.4rem; } .box { padding: 12px; }
   .fan .dash { width: 100%; } .fan .phone { display: none; } .bar .seg { width: 100%; } .bar .seg button { flex: 1; padding: 0 4px; }
   .energy { grid-template-columns: 1fr; padding: 12px; } .wallbox { padding: 0; } .cards { grid-template-columns: minmax(0, 1fr); }
